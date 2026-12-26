@@ -44,9 +44,9 @@ https://github.com/LuminousCrystal/Warp-Tuner-Android
 
 ```mermaid
 flowchart LR
-    A[Try many addresses and ports] --> B[Keep the ones that reply]
-    B --> C[Rank by delay and dropped packets]
-    C --> D[Connect over WireGuard]
+    A["Try many addresses and ports"] --> B["Keep the ones that reply"]
+    B --> C["Rank by delay and dropped packets"]
+    C --> D["Connect over WireGuard"]
 ```
 
 If a saved server stops answering when you connect, the app scans for another. You can also turn on background failover, which watches the connection and switches servers after repeated failed checks.
