@@ -417,6 +417,7 @@ class MainActivity : ComponentActivity() {
                             { Item("Register new key", "Disconnect first", Icons.Rounded.Key,
                                 "Creates a new WARP account and replaces the saved key.",
                                 if (!busy && !Vpn.connected) newKey else null) })
+                        ExportConfig()
                     }
                     2 -> Group("Tunnel",
                         { Field("DNS servers", "dns", "1.1.1.1, 1.0.0.1", Icons.Rounded.Language, "Servers that turn site names into addresses, comma separated.") },
@@ -489,6 +490,32 @@ class MainActivity : ComponentActivity() {
                 }
             }
         })
+    }
+
+    @Composable
+    private fun ExportConfig() {
+        var warn by remember { mutableStateOf(false) }
+        val scope = rememberCoroutineScope()
+        val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+            if (uri != null) scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val text = Vpn.exportConfig()
+                        contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
+                    }
+                }
+                report("Config saved") { result.getOrThrow() }
+            }
+        }
+        val ready = str("endpoint").isNotEmpty()
+        Group("Use in other apps", {
+            Item("Export WireGuard config", if (ready) "For RethinkDNS and other WireGuard clients" else "Connect once first",
+                Icons.Rounded.VpnKey, click = if (ready) ({ warn = true }) else null)
+        })
+        if (warn) AlertDialog({ warn = false }, title = { Text("This file contains your private key") },
+            text = { Text("Anyone with it can use your WARP account. Don't share or post it. Don't connect with it while WARP Tuner is connected. The other app won't receive endpoint updates from failover.") },
+            confirmButton = { TextButton({ warn = false; save.launch("warp-tuner.conf") }) { Text("Choose where to save") } },
+            dismissButton = { TextButton({ warn = false }) { Text("Cancel") } })
     }
 
     private fun tick() {
