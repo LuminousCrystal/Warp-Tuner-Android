@@ -204,4 +204,4 @@ The APK appears in `app/build/outputs/apk/release/`. To sign it with your own ke
 
 ## Credits
 
-An Android version of [Warp-Tuner](https://github.com/LuminousCrystal/Warp-Tuner), the Linux command-line tool. Released under the MIT Licence.
+An Android version of [Warp-Tuner](https://github.com/LuminousCrystal/Warp-Tuner), the Linux command-line tool. Released under the [MIT Licence.](LICENSE)
