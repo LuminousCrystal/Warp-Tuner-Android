@@ -7,6 +7,7 @@ import android.net.Uri
 import android.util.LruCache
 import android.view.HapticFeedbackConstants
 import android.widget.Toast
+import org.json.JSONObject
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -511,14 +512,29 @@ class MainActivity : ComponentActivity() {
         Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
     }
 
-    /** Placeholder: return the newest GitHub release tag here; null means unknown or offline. */
-    private suspend fun latestRelease(): String? = null
+    /** The latest release tag if it is newer than [current]; null when up to date, offline or rate-limited. */
+    private suspend fun newerRelease(current: String): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val c = URL("https://api.github.com/repos/LuminousCrystal/Warp-Tuner-Android/releases/latest").openConnection()
+            c.connectTimeout = 5000
+            c.readTimeout = 5000
+            c.setRequestProperty("Accept", "application/vnd.github+json")
+            val tag = JSONObject(c.getInputStream().bufferedReader().use { it.readText() }).getString("tag_name")
+            // Compare numerically so that 1.10.0 is newer than 1.9.0, and 1.0 equals v1.0.0.
+            fun parts(v: String) = Regex("""^v?(\d+(?:\.\d+)*)$""").find(v)!!.groupValues[1].split(".").map { it.toInt() }
+            val new = parts(tag)
+            val old = parts(current)
+            val difference = (0 until maxOf(new.size, old.size))
+                .map { new.getOrElse(it) { 0 } - old.getOrElse(it) { 0 } }.firstOrNull { it != 0 } ?: 0
+            tag.takeIf { difference > 0 }
+        }.getOrNull()
+    }
 
     @Composable
     private fun About() {
         val version = remember { packageManager.getPackageInfo(packageName, 0).versionName ?: "" }
-        val latest by produceState<String?>(null) { value = latestRelease() }
-        val repo = "https://github.com/LuminousCrystal/Warp-Tuner"
+        val latest by produceState<String?>(null) { value = newerRelease(version) }
+        val repo = "https://github.com/LuminousCrystal/Warp-Tuner-Android"
         var support by rememberSaveable { mutableStateOf(false) }
         if (support) {
             BackHandler { support = false }
@@ -541,11 +557,14 @@ class MainActivity : ComponentActivity() {
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Image(painterResource(R.drawable.logo), null, Modifier.size(72.dp))
             Text("WARP Tuner", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
-            Text(if (latest != null && latest != version) "Update available: $latest" else "Version $version")
+            Text("Version $version")
+            if (latest != null) TextButton({ startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$repo/releases/latest"))) }) {
+                Text("Update available: $latest")
+            }
             Text("Independent tool · Not affiliated with Cloudflare", style = MaterialTheme.typography.labelMedium)
         }
         Group("Project",
-            { Item("Source code", "LuminousCrystal/Warp-Tuner", Icons.Rounded.Code, click = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(repo))) }) },
+            { Item("Source code", "LuminousCrystal/Warp-Tuner-Android", Icons.Rounded.Code, click = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(repo))) }) },
             { Item("Copy diagnostics", "Preview before copying", Icons.Rounded.BugReport, click = { preview = true }) })
         if (preview) DiagnosticsDialog { preview = false }
         val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
