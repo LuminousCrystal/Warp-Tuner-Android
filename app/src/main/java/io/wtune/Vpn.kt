@@ -58,6 +58,17 @@ object Vpn : Tunnel {
     @Volatile var generation = 0
         private set
 
+    /** A standard WireGuard file for other apps. Contains the private key. */
+    fun exportConfig(): String {
+        val a = account()
+        val endpoint = prefs.getString("endpoint", null) ?: error("Connect once first")
+        val address = "${a.v4}/32" + if (a.v6.isEmpty()) "" else ", ${a.v6}/128"
+        return listOf("[Interface]", "PrivateKey = ${a.privateKey}", "Address = $address",
+            "DNS = ${prefs.getString("dns", "1.1.1.1, 1.0.0.1")}", "MTU = ${prefs.getInt("mtu", 1280)}", "",
+            "[Peer]", "PublicKey = ${a.peerKey}", "AllowedIPs = 0.0.0.0/0, ::/0",
+            "Endpoint = $endpoint", "PersistentKeepalive = 25", "").joinToString("\n")
+    }
+
     /** The user turned it off: stop monitoring and cancel any recovery in progress. */
     fun down() {
         generation++
