@@ -166,29 +166,13 @@ It waits for a few failed checks before reacting, and Android can stall backgrou
 
 </details>
 
-### Privacy & Bugs
+## Privacy & Bugs
 
-<details>
-<summary><strong>Is my private key shared?</strong></summary>
-<br>
+Your WireGuard private key stays in the app's private storage and is never exported. During registration, the app sends your public key and basic metadata (such as your phone model) to Cloudflare.
 
-No. The private key never leaves the app. Registration sends the public key and additional details, such as your phone model, to Cloudflare.
+Diagnostics remain on your device until you manually copy them. When filing an issue, open **About > Copy diagnostics**, review the preview, and strip anything sensitive before posting.
 
-</details>
-
-<details>
-<summary><strong>How do I report a bug?</strong></summary>
-<br>
-
-Open an issue and paste <strong>About &gt; Copy diagnostics</strong>. Read the preview first and strip anything you don't want public.
-
-</details>
-
-## Privacy
-
-Your WireGuard key stays in the app's private storage and is never exported. Diagnostics stay on your phone until you copy them.
-
-The app contacts Cloudflare to register, scan, carry VPN traffic and check the connection. It contacts GitHub to look for updates when you open the About page.
+The app contacts Cloudflare to register, scan, carry VPN traffic, and run health checks, and contacts GitHub to check for updates when you open the About screen.
 
 ## Building from source
 
