@@ -1,0 +1,6 @@
+-keep class com.wireguard.** { *; }
+-dontwarn com.wireguard.**
+-dontwarn org.bouncycastle.**
+-dontwarn javax.naming.**
+-dontwarn javax.annotation.**
+-dontwarn edu.umd.cs.findbugs.annotations.**
