@@ -64,7 +64,7 @@ object Diag {
             Vpn.backend.getStatistics(Vpn).let { "received ${it.totalRx()} B, sent ${it.totalTx()} B" }
         }.getOrDefault("unavailable")
         val settings = listOf("mtu", "lan", "count", "attempts", "timeout", "concurrency", "maxloss", "maxrtt",
-            "ports", "include", "failover", "rescan").joinToString("\n") { "$it=${p.all[it] ?: "default"}" }
+            "ports", "include", "failover", "rescan", "adblock").joinToString("\n") { "$it=${p.all[it] ?: "default"}" }
         val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName
         var text = """
 WARP Tuner $version

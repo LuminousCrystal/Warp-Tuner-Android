@@ -8,7 +8,7 @@ object Backup {
     private val numbers = mapOf("theme" to 0..2, "family" to 0..6, "variant" to -1..5, "wallpaper" to 0..6, "glass" to 0..2, "mtu" to 1280..1500,
         "count" to 10..150, "attempts" to 1..10, "concurrency" to 8..150, "timeout" to 300..3000,
         "maxloss" to 0..100, "maxrtt" to 100..1000)
-    private val switches = listOf("haptics", "auto", "lan", "include", "failover", "rescan")
+    private val switches = listOf("haptics", "auto", "lan", "include", "failover", "rescan", "adblock")
     private val texts = listOf("dns", "ports", "targets", "endpoint", "candidates")
 
     fun export(): String {

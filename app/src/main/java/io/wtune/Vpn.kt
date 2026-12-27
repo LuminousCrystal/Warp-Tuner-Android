@@ -64,10 +64,13 @@ object Vpn : Tunnel {
         val endpoint = prefs.getString("endpoint", null) ?: error("Connect once first")
         val address = "${a.v4}/32" + if (a.v6.isEmpty()) "" else ", ${a.v6}/128"
         return listOf("[Interface]", "PrivateKey = ${a.privateKey}", "Address = $address",
-            "DNS = ${prefs.getString("dns", "1.1.1.1, 1.0.0.1")}", "MTU = ${prefs.getInt("mtu", 1280)}", "",
+            "DNS = ${dns()}", "MTU = ${prefs.getInt("mtu", 1280)}", "",
             "[Peer]", "PublicKey = ${a.peerKey}", "AllowedIPs = 0.0.0.0/0, ::/0",
             "Endpoint = $endpoint", "PersistentKeepalive = 25", "").joinToString("\n")
     }
+
+    private fun dns() = if (prefs.getBoolean("adblock", false)) "94.140.14.14, 94.140.15.15"
+        else prefs.getString("dns", "1.1.1.1, 1.0.0.1")
 
     /** The user turned it off: stop monitoring and cancel any recovery in progress. */
     fun down() {
@@ -89,7 +92,7 @@ object Vpn : Tunnel {
             .let { if (it.isNotEmpty() && prefs.getBoolean("include", false)) it + app.packageName else it }
         val lines = mutableListOf(
             "[Interface]", "PrivateKey = ${a.privateKey}", "Address = $address",
-            "DNS = ${prefs.getString("dns", "1.1.1.1, 1.0.0.1")}", "MTU = ${prefs.getInt("mtu", 1280)}")
+            "DNS = ${dns()}", "MTU = ${prefs.getInt("mtu", 1280)}")
         if (excluded.isNotEmpty()) lines += (if (prefs.getBoolean("include", false)) "Included" else "Excluded") + "Applications = ${excluded.joinToString()}"
         val routes = if (prefs.getBoolean("lan", false)) PUBLIC_V4 else "0.0.0.0/0"
         lines += listOf("[Peer]", "PublicKey = ${a.peerKey}", "AllowedIPs = $routes, ::/0",

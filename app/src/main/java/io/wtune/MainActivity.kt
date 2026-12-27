@@ -7,6 +7,7 @@ import android.net.Uri
 import android.util.LruCache
 import android.view.HapticFeedbackConstants
 import android.widget.Toast
+import androidx.compose.ui.draw.alpha
 import org.json.JSONObject
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -59,7 +60,7 @@ import kotlinx.coroutines.*
 private val pages = listOf(
     Triple("Appearance", Icons.Rounded.Palette, listOf("theme", "family", "variant", "wallpaper", "glass", "haptics")),
     Triple("Connection", Icons.Rounded.Link, listOf("auto", "lan", "failover", "rescan")),
-    Triple("Network", Icons.Rounded.Language, listOf("dns", "mtu")),
+    Triple("Network", Icons.Rounded.Language, listOf("dns", "mtu", "adblock")),
     Triple("Scanner", Icons.Rounded.Radar, listOf("count", "attempts", "concurrency", "timeout", "maxloss", "maxrtt", "ports", "targets")),
     Triple("Apps", Icons.Rounded.Apps, listOf("excluded", "include")),
     Triple("About", Icons.Rounded.Info, emptyList<String>()),
@@ -420,7 +421,9 @@ class MainActivity : ComponentActivity() {
                         ExportConfig()
                     }
                     2 -> Group("Tunnel",
-                        { Field("DNS servers", "dns", "1.1.1.1, 1.0.0.1", Icons.Rounded.Language, "Servers that turn site names into addresses, comma separated.") },
+                        { DnsSetting() },
+                        { Switched("Block ads and trackers", "Uses AdGuard DNS. Reconnect to apply.", "adblock", Icons.Rounded.Block,
+                            "Stops known ad and tracker domains from resolving while the VPN is on. AdGuard can see which domains you look up. Some apps or sites may break.") },
                         { Number("MTU", "mtu", 1280, 1280..1500, Icons.Rounded.Straighten, "WireGuard interface MTU: the largest packet sent through the tunnel.") })
                     3 -> {
                         Presets()
@@ -491,6 +494,22 @@ class MainActivity : ComponentActivity() {
                 }
             }
         })
+    }
+
+    /** Greyed out while AdGuard manages DNS. The saved custom servers are kept. */
+    @Composable
+    private fun DnsSetting() {
+        var explain by remember { mutableStateOf(false) }
+        if (!flag("adblock")) {
+            Field("DNS servers", "dns", "1.1.1.1, 1.0.0.1", Icons.Rounded.Language, "Servers that turn site names into addresses, comma separated.")
+            return
+        }
+        Box(Modifier.alpha(0.45f).clickable { explain = true }) {
+            Item("DNS servers", "Managed by AdGuard", Icons.Rounded.Language)
+        }
+        if (explain) AlertDialog({ explain = false }, title = { Text("DNS is managed by AdGuard") },
+            text = { Text("To use your own DNS servers, turn off Block ads and trackers.") },
+            confirmButton = { TextButton({ explain = false }) { Text("OK") } })
     }
 
     @Composable
