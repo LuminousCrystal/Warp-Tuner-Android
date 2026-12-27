@@ -72,6 +72,16 @@ object Vpn : Tunnel {
     private fun dns() = if (prefs.getBoolean("adblock", false)) "94.140.14.14, 94.140.15.15"
         else prefs.getString("dns", "1.1.1.1, 1.0.0.1")
 
+    private fun blockedApps(): List<String> =
+        if (android.os.Build.VERSION.SDK_INT < 29 || !prefs.getBoolean("firewall", false)) emptyList()
+        else prefs.getStringSet("blocked", emptySet())!!.filter { app.packageManager.getLaunchIntentForPackage(it) != null }
+
+    /** Takes effect on a running tunnel within seconds. */
+    fun applyFirewall() {
+        val uids = blockedApps().mapNotNull { runCatching { app.packageManager.getApplicationInfo(it, 0).uid }.getOrNull() }
+        com.wireguard.android.backend.Firewall.update(app, uids.toSet())
+    }
+
     /** The user turned it off: stop monitoring and cancel any recovery in progress. */
     fun down() {
         generation++
@@ -86,13 +96,13 @@ object Vpn : Tunnel {
         if (expected != generation) return
         val a = account()
         val address = "${a.v4}/32" + if (a.v6.isEmpty()) "" else ", ${a.v6}/128"
-        val excluded = prefs.getStringSet("excluded", emptySet())!!
-            .filter { app.packageManager.getLaunchIntentForPackage(it) != null }
-            // The health check must travel through the tunnel.
-            .let { if (it.isNotEmpty() && prefs.getBoolean("include", false)) it + app.packageName else it }
-        val lines = mutableListOf(
-            "[Interface]", "PrivateKey = ${a.privateKey}", "Address = $address",
-            "DNS = ${dns()}", "MTU = ${prefs.getInt("mtu", 1280)}")
+        val blocked = blockedApps()
+        val include = prefs.getBoolean("include", false)
+        fun installed(name: String) = app.packageManager.getLaunchIntentForPackage(name) != null
+        var excluded = prefs.getStringSet("excluded", emptySet())!!.filter { installed(it) && it !in blocked }
+        // Blocked apps must enter the tunnel to be dropped there. The health check must too.
+        if (include && excluded.isNotEmpty()) excluded = excluded + blocked + app.packageName
+        applyFirewall()
         if (excluded.isNotEmpty()) lines += (if (prefs.getBoolean("include", false)) "Included" else "Excluded") + "Applications = ${excluded.joinToString()}"
         val routes = if (prefs.getBoolean("lan", false)) PUBLIC_V4 else "0.0.0.0/0"
         lines += listOf("[Peer]", "PublicKey = ${a.peerKey}", "AllowedIPs = $routes, ::/0",

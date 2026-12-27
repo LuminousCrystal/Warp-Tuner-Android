@@ -64,7 +64,7 @@ object Diag {
             Vpn.backend.getStatistics(Vpn).let { "received ${it.totalRx()} B, sent ${it.totalTx()} B" }
         }.getOrDefault("unavailable")
         val settings = listOf("mtu", "lan", "count", "attempts", "timeout", "concurrency", "maxloss", "maxrtt",
-            "ports", "include", "failover", "rescan", "adblock").joinToString("\n") { "$it=${p.all[it] ?: "default"}" }
+            "ports", "include", "failover", "rescan", "adblock", "firewall").joinToString("\n") { "$it=${p.all[it] ?: "default"}" }
         val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName
         var text = """
 WARP Tuner $version
@@ -91,7 +91,7 @@ ${store.getString("crash", "none")}
 """.trim()
         // Redact keys, split tunnel apps and, unless chosen, custom addresses.
         text = text.replace(Regex("[A-Za-z0-9+/]{43}="), "[key]")
-        p.getStringSet("excluded", emptySet())!!.forEach { text = text.replace(it, "[app]") }
+        (p.getStringSet("excluded", emptySet())!! + p.getStringSet("blocked", emptySet())!!).forEach { text = text.replace(it, "[app]") }
         if (!includeCustom) {
             (dns.split(",") + targets.split(",", "\n", " ")).map { it.trim() }
                 .filter { it.length > 6 && it !in listOf("1.1.1.1", "1.0.0.1") }

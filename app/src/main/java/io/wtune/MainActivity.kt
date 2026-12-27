@@ -62,7 +62,7 @@ private val pages = listOf(
     Triple("Connection", Icons.Rounded.Link, listOf("auto", "lan", "failover", "rescan")),
     Triple("Network", Icons.Rounded.Language, listOf("dns", "mtu", "adblock")),
     Triple("Scanner", Icons.Rounded.Radar, listOf("count", "attempts", "concurrency", "timeout", "maxloss", "maxrtt", "ports", "targets")),
-    Triple("Apps", Icons.Rounded.Apps, listOf("excluded", "include")),
+    Triple("Apps", Icons.Rounded.Apps, listOf("excluded", "include", "blocked", "firewall")),
     Triple("About", Icons.Rounded.Info, emptyList<String>()),
 )
 
@@ -368,12 +368,14 @@ class MainActivity : ComponentActivity() {
         var confirm by remember { mutableStateOf(false) }
         var query by remember { mutableStateOf("") }
         var system by remember { mutableStateOf(false) }
+        var onlyBlocked by remember { mutableStateOf(false) }
         val (name, _, keys) = pages[page]
         if (confirm) AlertDialog({ confirm = false },
             title = { Text("Reset $name?") }, text = { Text("Only the $name settings go back to default.") },
             confirmButton = { TextButton({
                 Vpn.prefs.edit().apply { keys.forEach { remove(it) } }.apply()
                 rev++
+                Vpn.applyFirewall()
                 confirm = false
             }) { Text("Reset") } },
             dismissButton = { TextButton({ confirm = false }) { Text("Cancel") } })
@@ -386,7 +388,8 @@ class MainActivity : ComponentActivity() {
                 .filter { it.second != packageName }.distinctBy { it.second }.sortedBy { it.first.lowercase() }
             }
         }
-        val shown = apps.filter { it.third == system && (it.first.contains(query, true) || it.second.contains(query, true)) }
+        val blockedSet = rev.let { Vpn.prefs.getStringSet("blocked", emptySet())!!.toSet() }
+        val shown = apps.filter { (if (onlyBlocked) it.second in blockedSet else it.third == system) && (it.first.contains(query, true) || it.second.contains(query, true)) }
         LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -445,29 +448,24 @@ class MainActivity : ComponentActivity() {
                         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
                             leadingIcon = { Icon(Icons.Rounded.Search, null) }, placeholder = { Text("Search apps") }, shape = CircleShape)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(!system, { system = false }, { Text("User installed") })
-                            FilterChip(system, { system = true }, { Text("System") })
+                            FilterChip(!system && !onlyBlocked, { system = false; onlyBlocked = false }, { Text("User") })
+                            FilterChip(system && !onlyBlocked, { system = true; onlyBlocked = false }, { Text("System") })
+                            FilterChip(onlyBlocked, { onlyBlocked = true }, { Text("Blocked") })
                         }
+                        if (Build.VERSION.SDK_INT >= 29) Group("Firewall", {
+                            Item("App blocking", "Cut internet for blocked apps while connected", Icons.Rounded.Block,
+                                "Apps marked Blocked get no TCP or UDP connections while WARP is on. Apps sharing a system ID are blocked together.",
+                                trailing = { Switch(flag("firewall"), { save("firewall", it); Vpn.applyFirewall() }) })
+                        })
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(!flag("include"), { save("include", false) }, { Text("Bypass selected") })
-                            FilterChip(flag("include"), { save("include", true) }, { Text("Only selected") })
+                            FilterChip(!flag("include"), { save("include", false) }, { Text("All apps use WARP") })
+                            FilterChip(flag("include"), { save("include", true) }, { Text("Only chosen apps") })
                         }
-                        Text(if (flag("include")) "Only switched-on apps use the VPN. With none on, all apps do." else "Switched-on apps bypass the VPN")
+                        Text("Reconnect after changing WARP or Bypass.", Modifier.padding(vertical = 8.dp))
                     }
                 }
             }
-            if (page == 4) itemsIndexed(shown, key = { _, a -> a.second }) { i, (label, pkg, _) ->
-                val set = rev.let { Vpn.prefs.getStringSet("excluded", emptySet())!!.toSet() }
-                val top = if (i == 0) 22.dp else 0.dp
-                val bottom = if (i == shown.lastIndex) 22.dp else 0.dp
-                Column(Modifier.clip(RoundedCornerShape(top, top, bottom, bottom)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                    if (i > 0) HorizontalDivider(Modifier.padding(start = 56.dp), 0.5.dp, MaterialTheme.colorScheme.outlineVariant)
-                    Item(label, "", Icons.Rounded.Android, leading = { AppIcon(pkg) }, trailing = { Switch(pkg in set, {
-                        Vpn.prefs.edit().putStringSet("excluded", if (it) set + pkg else set - pkg).apply()
-                        rev++
-                    }) })
-                }
-            }
+            if (page == 4) items(shown, key = { it.second }) { (label, pkg, _) -> AppChoice(label, pkg) }
             item {
                 if (page != 5) TextButton({ confirm = true }, Modifier.padding(vertical = 16.dp)) {
                     Icon(Icons.Rounded.RestartAlt, null)
@@ -718,6 +716,35 @@ class MainActivity : ComponentActivity() {
                 Icon(Icons.Rounded.ContentCopy, "Copy")
             }
             Text(address.take(16) + "…" + address.takeLast(10), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+
+    @Composable
+    private fun AppChoice(label: String, pkg: String) {
+        val chosen = rev.let { Vpn.prefs.getStringSet("excluded", emptySet())!!.toSet() }
+        val blocked = rev.let { Vpn.prefs.getStringSet("blocked", emptySet())!!.toSet() }
+        val include = flag("include")
+        // 0 = WARP, 1 = Bypass, 2 = Blocked. The chosen set means "use WARP" in only-chosen mode.
+        val state = if (pkg in blocked) 2 else if ((pkg in chosen) != include) 1 else 0
+        fun choose(next: Int) {
+            val selected = next != 2 && (next == 0) == include
+            Vpn.prefs.edit()
+                .putStringSet("excluded", if (selected) chosen + pkg else chosen - pkg)
+                .putStringSet("blocked", if (next == 2) blocked + pkg else blocked - pkg).apply()
+            rev++
+            Vpn.applyFirewall()
+        }
+        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AppIcon(pkg)
+                Text(label, Modifier.padding(start = 12.dp), fontWeight = FontWeight.SemiBold)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(state == 0, { choose(0) }, { Text("WARP") })
+                FilterChip(state == 1, { choose(1) }, { Text("Bypass") })
+                if (Build.VERSION.SDK_INT >= 29) FilterChip(state == 2, { choose(2) }, { Text("Blocked") })
+            }
         }
     }
 
