@@ -103,6 +103,9 @@ object Vpn : Tunnel {
         // Blocked apps must enter the tunnel to be dropped there. The health check must too.
         if (include && excluded.isNotEmpty()) excluded = excluded + blocked + app.packageName
         applyFirewall()
+        val lines = mutableListOf(
+            "[Interface]", "PrivateKey = ${a.privateKey}", "Address = $address",
+            "DNS = ${dns()}", "MTU = ${prefs.getInt("mtu", 1280)}")
         if (excluded.isNotEmpty()) lines += (if (prefs.getBoolean("include", false)) "Included" else "Excluded") + "Applications = ${excluded.joinToString()}"
         val routes = if (prefs.getBoolean("lan", false)) PUBLIC_V4 else "0.0.0.0/0"
         lines += listOf("[Peer]", "PublicKey = ${a.peerKey}", "AllowedIPs = $routes, ::/0",
