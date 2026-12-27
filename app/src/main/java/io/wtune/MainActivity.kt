@@ -438,6 +438,7 @@ class MainActivity : ComponentActivity() {
                     }
                     5 -> About()
                     else -> {
+                        DataUsageCard()
                         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
                             leadingIcon = { Icon(Icons.Rounded.Search, null) }, placeholder = { Text("Search apps") }, shape = CircleShape)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
