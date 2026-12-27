@@ -6,7 +6,7 @@ plugins {
 android {
     namespace = "io.wtune"
     compileSdk = 35
-    defaultConfig { applicationId = "io.github.luminouscrystal.warptuner"; minSdk = 24; targetSdk = 35; versionCode = 19; versionName = "1.5.0" }
+    defaultConfig { applicationId = "io.github.luminouscrystal.warptuner"; minSdk = 24; targetSdk = 35; versionCode = 19; versionName = "1.4.0" }
     buildFeatures { compose = true }
     // CI supplies the permanent key; local builds fall back to the debug key.
     val keystore = System.getenv("KEYSTORE_FILE")
