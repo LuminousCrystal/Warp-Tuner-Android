@@ -354,7 +354,7 @@ class MainActivity : ComponentActivity() {
         }, label = "settings") { p ->
             if (p < 0) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
                 Text("Settings", Modifier.padding(8.dp), style = MaterialTheme.typography.headlineMedium)
-                val notes = listOf("Theme and colour palettes", "Startup, LAN, kill switch", "DNS and MTU", "How endpoints are found", "Split tunnelling", "Source, donations, diagnostics")
+                val notes = listOf("Theme and colour palettes", "Startup, LAN, kill switch", "DNS and MTU", "How endpoints are found", if (Build.VERSION.SDK_INT >= 29) "Split tunnelling and app blocking" else "Split tunnelling", "Source, donations, diagnostics")
                 @Composable fun row(i: Int) = Item(pages[i].first, notes[i], pages[i].second, click = { page = i })
                 Group("General", { row(0) }, { row(1) })
                 Group("Advanced", { row(2) }, { row(3) }, { row(4) })
@@ -450,12 +450,12 @@ class MainActivity : ComponentActivity() {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(!system && !onlyBlocked, { system = false; onlyBlocked = false }, { Text("User") })
                             FilterChip(system && !onlyBlocked, { system = true; onlyBlocked = false }, { Text("System") })
-                            FilterChip(onlyBlocked, { onlyBlocked = true }, { Text("Blocked") })
+                            FilterChip(onlyBlocked, { onlyBlocked = true }, { Text("Blocked") }, enabled = flag("firewall"))
                         }
                         if (Build.VERSION.SDK_INT >= 29) Group("Firewall", {
                             Item("App blocking", "Cut internet for blocked apps while connected", Icons.Rounded.Block,
                                 "Apps marked Blocked get no TCP or UDP connections while WARP is on. Apps sharing a system ID are blocked together.",
-                                trailing = { Switch(flag("firewall"), { save("firewall", it); Vpn.applyFirewall() }) })
+                                trailing = { Switch(flag("firewall"), { save("firewall", it); if (!it) onlyBlocked = false; Vpn.applyFirewall() }) })
                         })
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(!flag("include"), { save("include", false) }, { Text("All apps use WARP") })
@@ -743,7 +743,7 @@ class MainActivity : ComponentActivity() {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(state == 0, { choose(0) }, { Text("WARP") })
                 FilterChip(state == 1, { choose(1) }, { Text("Bypass") })
-                if (Build.VERSION.SDK_INT >= 29) FilterChip(state == 2, { choose(2) }, { Text("Blocked") })
+                if (Build.VERSION.SDK_INT >= 29) FilterChip(state == 2, { choose(2) }, { Text("Blocked") }, enabled = flag("firewall"))
             }
         }
     }
