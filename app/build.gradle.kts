@@ -38,7 +38,7 @@ android {
 }
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.3")
-    implementation("com.wireguard.android:tunnel:1.0.20230706")
+    implementation(project(":tunnel"))
     implementation("com.materialkolor:material-kolor:2.0.0")
     implementation("org.bouncycastle:bcprov-jdk18on:1.78.1")
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))

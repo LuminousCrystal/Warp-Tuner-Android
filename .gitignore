@@ -1,2 +1,4 @@
 *.jks
 *.b64
+tunnel/build/
+tunnel/.cxx/
