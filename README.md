@@ -4,7 +4,7 @@
 
 # WARP Tuner
 
-**Get Cloudflare WARP working when your ISP blocks or throttles the usual servers.**
+Default WARP endpoints are often slow, congested, or outright blocked behind restrictive ISPs. `Warp Tuner` tests accessible endpoints directly, filters out the best ones, and applies.  
 
 [Download](#getting-started) · [How it works](#how-it-works) · [FAQ](#faq) · [Build](#building-from-source)
 
