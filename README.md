@@ -25,8 +25,6 @@ WARP however is actually still accessible on many other addresses and ports. WAR
 | :---: | :---: | :---: | :---: |
 | <img src="docs/home.png" width="190" alt="Home screen"> | <img src="docs/servers.png" width="190" alt="Servers tab"> | <img src="docs/settings.png" width="190" alt="Settings"> | <img src="docs/stats.png" width="190" alt="Connection stats"> |
 
-### Themes
-
 ## Getting started
 
 > [!IMPORTANT]
@@ -46,6 +44,12 @@ Add this URL in Obtainium, or click on the button below:
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/LuminousCrystal/Warp-Tuner-Android">
   <img src="https://img.shields.io/badge/Add%20to-Obtainium-2F6F4E?style=for-the-badge&logo=android&logoColor=white" alt="Add to Obtainium">
 </a>
+
+### Themes
+A limited themes showcase
+| Dark | Light |
+| :---: | :---: |
+| <img src="docs/dark.jpg" width="190" alt="Dark Themes"> | <img src="docs/light.jpg" width="190" alt="Light Themes"> |
 
 ## How it works
 ```
