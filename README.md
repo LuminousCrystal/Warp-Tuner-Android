@@ -21,10 +21,11 @@ The official WARP app connects through a small set of default addresses. Some IS
 WARP however is actually still accessible on many other addresses and ports. WARP Tuner probes them from your phone, on your network, ranks the ones that respond, and connects to the best one over WireGuard.
 
 ## Screenshots
-(Lorem Ipsum)
 | Home | Servers | Settings | Stats |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/home.png" width="190" alt="Home screen"> | <img src="docs/screenshots/servers.png" width="190" alt="Servers tab"> | <img src="docs/screenshots/settings.png" width="190" alt="Settings"> | <img src="docs/screenshots/stats.png" width="190" alt="Connection stats"> |
+| <img src="docs/home.png" width="190" alt="Home screen"> | <img src="docs/servers.png" width="190" alt="Servers tab"> | <img src="docs/settings.png" width="190" alt="Settings"> | <img src="docs/stats.png" width="190" alt="Connection stats"> |
+
+### Themes
 
 ## Getting started
 
